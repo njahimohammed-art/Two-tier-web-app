@@ -1,53 +1,517 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Two-Tier App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A two-tier web application built with Flask, MySQL, Docker and Jenkins.">
+    <title>Two-Tier App · Flask + MySQL</title>
     <style>
+        :root {
+            --bg: #0b1220;
+            --bg-soft: #0f1a2e;
+            --card: rgba(255, 255, 255, 0.04);
+            --card-hover: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #e6edf7;
+            --muted: #93a4bd;
+            --accent: #38bdf8;
+            --accent-2: #818cf8;
+            --success: #34d399;
+            --radius: 16px;
+            --max: 1120px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
         body {
-            font-family: 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #1e3c72, #2a5298);
-            color: white;
-            display: flex;
-            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(600px circle at 15% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
+                radial-gradient(700px circle at 90% 15%, rgba(129, 140, 248, 0.14), transparent 45%),
+                radial-gradient(700px circle at 50% 100%, rgba(52, 211, 153, 0.08), transparent 50%);
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        .container {
+            width: 100%;
+            max-width: var(--max);
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .btn {
+            display: inline-flex;
             align-items: center;
-            height: 100vh;
-            margin: 0;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
         }
-        .card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            padding: 40px 60px;
-            border-radius: 16px;
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #06121f;
+        }
+        .btn-ghost {
+            background: var(--card);
+            border-color: var(--border);
+            color: var(--text);
+        }
+        .btn-ghost:hover { background: var(--card-hover); border-color: rgba(56, 189, 248, 0.5); }
+
+        /* ---------- Header ---------- */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(12px);
+            background: rgba(11, 18, 32, 0.72);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 68px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            letter-spacing: 0.2px;
+        }
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #06121f;
+            font-size: 1.05rem;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+        .nav-links a { transition: color 0.2s ease; }
+        .nav-links a:hover { color: var(--text); }
+        .nav .btn { padding: 9px 16px; font-size: 0.88rem; }
+
+        /* ---------- Hero ---------- */
+        .hero {
+            padding: 90px 0 70px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 56px;
+            align-items: center;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 22px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.15);
+        }
+        .hero h1 {
+            font-size: clamp(2.1rem, 5vw, 3.4rem);
+            line-height: 1.1;
+            letter-spacing: -1px;
+            margin-bottom: 20px;
+        }
+        .hero h1 .grad {
+            background: linear-gradient(120deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero p.lead {
+            color: var(--muted);
+            font-size: 1.08rem;
+            max-width: 520px;
+            margin-bottom: 32px;
+        }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 40px 34px;
             text-align: center;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
         }
-        h1 { margin: 0 0 10px; font-size: 2rem; }
-        .subtitle { opacity: 0.8; margin-bottom: 30px; }
-        .counter {
-            font-size: 3rem;
-            font-weight: bold;
-            color: #00e0ff;
-            margin: 20px 0;
+        .stat-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(160deg, rgba(56, 189, 248, 0.12), transparent 60%);
+            pointer-events: none;
         }
-        .label { opacity: 0.7; font-size: 0.9rem; }
-        .stack {
-            margin-top: 30px;
+        .stat-card .label {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.72rem;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+        .count {
+            font-size: clamp(3.4rem, 8vw, 5rem);
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(120deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-card .sub {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+        .refresh {
+            margin-top: 24px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
             font-size: 0.85rem;
-            opacity: 0.6;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .refresh:hover { text-decoration: underline; }
+
+        /* ---------- Strip ---------- */
+        .strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            padding: 22px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .strip-item { text-align: center; }
+        .strip-item .k {
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 1.6px;
+            color: var(--muted);
+        }
+        .strip-item .v { font-weight: 700; margin-top: 4px; font-size: 1rem; }
+
+        /* ---------- Sections ---------- */
+        section.block { padding: 80px 0; }
+        .section-head { text-align: center; margin-bottom: 48px; }
+        .section-head h2 {
+            font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+        }
+        .section-head p { color: var(--muted); max-width: 560px; margin: 0 auto; }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .feature {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .feature:hover {
+            transform: translateY(-4px);
+            background: var(--card-hover);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+        .feature .icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 1.3rem;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            margin-bottom: 18px;
+        }
+        .feature h3 { font-size: 1.08rem; margin-bottom: 8px; }
+        .feature p { color: var(--muted); font-size: 0.92rem; }
+
+        /* ---------- Architecture ---------- */
+        .arch {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 44px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .node {
+            background: var(--bg-soft);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 22px;
+            text-align: center;
+            min-width: 130px;
+        }
+        .node .node-title { font-weight: 700; font-size: 0.95rem; }
+        .node .node-sub { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+        .node.web { border-color: rgba(56, 189, 248, 0.45); }
+        .node.db { border-color: rgba(129, 140, 248, 0.45); }
+        .arrow { color: var(--muted); font-size: 1.3rem; }
+        .stack-group { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+
+        /* ---------- CTA / footer ---------- */
+        .cta {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.12));
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 56px 32px;
+        }
+        .cta h2 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); margin-bottom: 12px; letter-spacing: -0.5px; }
+        .cta p { color: var(--muted); margin-bottom: 26px; }
+        .cta-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 34px 0;
+            margin-top: 40px;
+        }
+        .foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+        .foot-links { display: flex; gap: 22px; }
+        .foot-links a:hover { color: var(--text); }
+
+        /* ---------- Reveal animation ---------- */
+        .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+        .reveal.in { opacity: 1; transform: none; }
+
+        @media (max-width: 860px) {
+            .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 60px; text-align: center; }
+            .hero p.lead { margin-left: auto; margin-right: auto; }
+            .hero-actions { justify-content: center; }
+            .strip { grid-template-columns: repeat(2, 1fr); gap: 24px 16px; }
+            .grid-3 { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
         }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>🚀 Two-Tier App</h1>
-        <p class="subtitle">Flask + MySQL + Docker + Jenkins</p>
-        <p style="color: #00e0ff; font-weight: bold;">✅ Updated via Jenkins Pipeline!</p>
-        <p><a href="date" style="color: #00e0ff; text-decoration: underline;">Date Feature</a></p>
-        <p><a href="time" style="color: #00e0ff; text-decoration: underline;">Time Feature</a></p>
-        <div class="label">number of visits</div>
-        <div class="counter">{{ total }}</div>
-        <div class="stack">Docker · Jenkins · CI/CD</div>
-    </div>
+    <header>
+        <div class="container nav">
+            <a class="brand" href="/">
+                <span class="brand-mark">◆</span>
+                Two-Tier App
+            </a>
+            <nav class="nav-links">
+                <a href="#overview">Overview</a>
+                <a href="#stack">Stack</a>
+                <a href="#architecture">Architecture</a>
+                <a href="/date">Date</a>
+            </nav>
+            <a class="btn btn-ghost" href="/health">System status</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <section class="hero" id="overview">
+                <div class="reveal">
+                    <span class="badge"><span class="dot"></span> Deployed via Jenkins pipeline</span>
+                    <h1>A modern <span class="grad">two-tier</span> web application.</h1>
+                    <p class="lead">
+                        A Flask frontend backed by MySQL, fully containerized with Docker Compose
+                        and shipped through an automated CI/CD pipeline. Every visit is recorded in
+                        the database and counted live below.
+                    </p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary" href="#stack">Explore the stack</a>
+                        <a class="btn btn-ghost" href="/health">Check health</a>
+                    </div>
+                </div>
+
+                <div class="stat-card reveal">
+                    <div class="label">Total visits</div>
+                    <div class="count" data-target="{{ total }}">0</div>
+                    <div class="sub">recorded in MySQL · updated on every load</div>
+                    <a class="refresh" href="/">↻ Reload page to refresh count</a>
+                </div>
+            </section>
+
+            <div class="strip reveal">
+                <div class="strip-item"><div class="k">Web tier</div><div class="v">Flask 3.0</div></div>
+                <div class="strip-item"><div class="k">Data tier</div><div class="v">MySQL 8.0</div></div>
+                <div class="strip-item"><div class="k">Runtime</div><div class="v">Docker</div></div>
+                <div class="strip-item"><div class="k">Pipeline</div><div class="v">Jenkins</div></div>
+            </div>
+        </div>
+
+        <section class="block" id="stack">
+            <div class="container">
+                <div class="section-head reveal">
+                    <h2>Built on a reliable stack</h2>
+                    <p>Small, focused and production-minded components working together.</p>
+                </div>
+                <div class="grid-3">
+                    <div class="feature reveal">
+                        <div class="icon">🐍</div>
+                        <h3>Flask frontend</h3>
+                        <p>Lightweight Python web tier that handles requests, records visits and renders this page.</p>
+                    </div>
+                    <div class="feature reveal">
+                        <div class="icon">🗄️</div>
+                        <h3>MySQL database</h3>
+                        <p>Persistent relational storage with a named Docker volume so data survives restarts.</p>
+                    </div>
+                    <div class="feature reveal">
+                        <div class="icon">🐳</div>
+                        <h3>Docker Compose</h3>
+                        <p>Multi-stage images orchestrate the web and database tiers on a private network.</p>
+                    </div>
+                    <div class="feature reveal">
+                        <div class="icon">⚙️</div>
+                        <h3>Jenkins CI/CD</h3>
+                        <p>Automated checkout, lint, build and deploy stages keep every release consistent.</p>
+                    </div>
+                    <div class="feature reveal">
+                        <div class="icon">❤️</div>
+                        <h3>Health checks</h3>
+                        <p>The web tier waits for the database to be healthy and exposes a <code>/health</code> endpoint.</p>
+                    </div>
+                    <div class="feature reveal">
+                        <div class="icon">🔁</div>
+                        <h3>Resilient startup</h3>
+                        <p>Connection retries and automatic table creation make cold starts reliable.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" id="architecture">
+            <div class="container">
+                <div class="section-head reveal">
+                    <h2>How it fits together</h2>
+                    <p>Source flows from Git through Jenkins into a running, two-tier deployment.</p>
+                </div>
+                <div class="arch reveal">
+                    <div class="node"><div class="node-title">GitHub</div><div class="node-sub">source</div></div>
+                    <span class="arrow">→</span>
+                    <div class="node"><div class="node-title">Jenkins</div><div class="node-sub">CI/CD</div></div>
+                    <span class="arrow">→</span>
+                    <div class="node"><div class="node-title">Docker Compose</div><div class="node-sub">orchestration</div></div>
+                    <span class="arrow">→</span>
+                    <div class="stack-group">
+                        <div class="node web"><div class="node-title">Web · Flask</div><div class="node-sub">:5000</div></div>
+                        <div class="node db"><div class="node-title">DB · MySQL</div><div class="node-sub">:3306</div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="block">
+            <div class="container">
+                <div class="cta reveal">
+                    <h2>Everything is up and running</h2>
+                    <p>Visits are being persisted to MySQL right now. Verify the connection or check today's date.</p>
+                    <div class="cta-actions">
+                        <a class="btn btn-primary" href="/">Record a visit</a>
+                        <a class="btn btn-ghost" href="/health">Health endpoint</a>
+                        <a class="btn btn-ghost" href="/date">Date feature</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container foot">
+            <span>© <span id="year">2026</span> Two-Tier App · Flask + MySQL</span>
+            <div class="foot-links">
+                <a href="/health">Health</a>
+                <a href="/date">Date</a>
+                <a href="#overview">Back to top</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        const countEl = document.querySelector('.count');
+        const target = parseInt(countEl.dataset.target, 10) || 0;
+        const duration = 900;
+        const start = performance.now();
+
+        function tick(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            countEl.textContent = Math.round(eased * target).toLocaleString();
+            if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+    </script>
 </body>
 </html>
