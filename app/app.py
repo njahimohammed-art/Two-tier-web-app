@@ -14,13 +14,24 @@ def hello():
     return "Hello from Jenkins!"
 
 
+def datetime_context():
+    now = datetime.now().astimezone()
+    return {
+        'server_date': now.strftime('%A, %B %d, %Y'),
+        'server_time': now.strftime('%H:%M:%S'),
+        'server_zone': f"{now.tzname()} (UTC{now.strftime('%z')[:3]}:{now.strftime('%z')[3:]})",
+        'server_iso': now.isoformat(timespec='seconds'),
+        'day_of_year': now.timetuple().tm_yday,
+        'week_number': now.isocalendar().week,
+    }
+
 @app.route('/date')
 def show_date():
-    return f"Today's date: {date.today()}"
+    return render_template('datetime.html', **datetime_context())
 
 @app.route('/time')
 def show_time():
-    return f"Current time: {datetime.now().strftime('%H:%M:%S')}"
+    return render_template('datetime.html', **datetime_context())
 
 # ── Database settings (read from environment variables) ──
 DB_CONFIG = {
