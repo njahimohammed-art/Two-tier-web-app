@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live date and time for the Two-Tier web application.">
+    <title>Date &amp; Time · Two-Tier App</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --bg-soft: #0f1a2e;
+            --card: rgba(255, 255, 255, 0.04);
+            --card-hover: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #e6edf7;
+            --muted: #93a4bd;
+            --accent: #38bdf8;
+            --accent-2: #818cf8;
+            --success: #34d399;
+            --radius: 16px;
+            --max: 1120px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(600px circle at 15% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
+                radial-gradient(700px circle at 90% 15%, rgba(129, 140, 248, 0.14), transparent 45%),
+                radial-gradient(700px circle at 50% 100%, rgba(52, 211, 153, 0.08), transparent 50%);
+        }
+
+        a { color: inherit; text-decoration: none; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--bg-soft);
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            border: 1px solid var(--border);
+        }
+
+        .container {
+            width: 100%;
+            max-width: var(--max);
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #06121f;
+        }
+        .btn-ghost {
+            background: var(--card);
+            border-color: var(--border);
+            color: var(--text);
+        }
+        .btn-ghost:hover { background: var(--card-hover); border-color: rgba(56, 189, 248, 0.5); }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(12px);
+            background: rgba(11, 18, 32, 0.72);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 68px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            letter-spacing: 0.2px;
+        }
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #06121f;
+            font-size: 1.05rem;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+        .nav-links a { transition: color 0.2s ease; }
+        .nav-links a:hover { color: var(--text); }
+        .nav-links a.active { color: var(--text); font-weight: 600; }
+        .nav .btn { padding: 9px 16px; font-size: 0.88rem; }
+
+        main { flex: 1; }
+
+        .hero {
+            padding: 70px 0 40px;
+            text-align: center;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 22px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.15);
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            line-height: 1.1;
+            letter-spacing: -1px;
+            margin-bottom: 16px;
+        }
+        .hero h1 .grad {
+            background: linear-gradient(120deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero p.lead {
+            color: var(--muted);
+            font-size: 1.05rem;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .clock-card {
+            max-width: 720px;
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 52px 34px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+        }
+        .clock-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(160deg, rgba(56, 189, 248, 0.12), transparent 60%);
+            pointer-events: none;
+        }
+        .clock-label {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.72rem;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+        .clock-time {
+            font-size: clamp(3.2rem, 12vw, 6rem);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -2px;
+            font-variant-numeric: tabular-nums;
+            background: linear-gradient(120deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .clock-date {
+            margin-top: 18px;
+            font-size: clamp(1rem, 2.5vw, 1.35rem);
+            font-weight: 600;
+            color: var(--text);
+        }
+        .clock-zone {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .clock-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        section.block { padding: 60px 0 80px; }
+        .section-head { text-align: center; margin-bottom: 40px; }
+        .section-head h2 {
+            font-size: clamp(1.5rem, 3.5vw, 2rem);
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+        .section-head p { color: var(--muted); max-width: 560px; margin: 0 auto; }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .info {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 26px;
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .info:hover {
+            transform: translateY(-4px);
+            background: var(--card-hover);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+        .info .k {
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 1.6px;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+        .info .v { font-size: 1.15rem; font-weight: 700; word-break: break-word; }
+        .info .v.small { font-size: 0.95rem; font-weight: 600; }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 34px 0;
+        }
+        .foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+        .foot-links { display: flex; gap: 22px; }
+        .foot-links a:hover { color: var(--text); }
+
+        .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+        .reveal.in { opacity: 1; transform: none; }
+
+        @media (max-width: 860px) {
+            .grid-3 { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            .clock-card { padding: 40px 22px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container nav">
+            <a class="brand" href="/">
+                <span class="brand-mark">◆</span>
+                Two-Tier App
+            </a>
+            <nav class="nav-links">
+                <a href="/">Overview</a>
+                <a href="/#stack">Stack</a>
+                <a href="/#architecture">Architecture</a>
+                <a href="/date" class="active">Date &amp; Time</a>
+            </nav>
+            <a class="btn btn-ghost" href="/health">System status</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <section class="hero">
+                <div class="reveal">
+                    <span class="badge"><span class="dot"></span> Live clock · powered by your browser</span>
+                    <h1>Today's <span class="grad">date &amp; time</span></h1>
+                    <p class="lead">
+                        A live view of the current date and time, styled just like the main site.
+                        The server snapshot below is captured by Flask on each request.
+                    </p>
+                </div>
+            </section>
+
+            <section aria-label="Live clock" class="reveal">
+                <div class="clock-card">
+                    <div class="clock-label">Current local time</div>
+                    <div class="clock-time" id="live-time">--:--:--</div>
+                    <div class="clock-date" id="live-date">—</div>
+                    <div class="clock-zone" id="live-zone">detecting time zone…</div>
+                    <div class="clock-actions">
+                        <a class="btn btn-primary" href="/">Record a visit</a>
+                        <a class="btn btn-ghost" href="/health">Health endpoint</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="block">
+            <div class="container">
+                <div class="section-head reveal">
+                    <h2>Server snapshot</h2>
+                    <p>Captured by the Flask backend when this page was loaded.</p>
+                </div>
+                <div class="grid-3">
+                    <div class="info reveal">
+                        <div class="k">Server date</div>
+                        <div class="v small">{{ server_date }}</div>
+                    </div>
+                    <div class="info reveal">
+                        <div class="k">Server time</div>
+                        <div class="v">{{ server_time }}</div>
+                    </div>
+                    <div class="info reveal">
+                        <div class="k">Server time zone</div>
+                        <div class="v small">{{ server_zone }}</div>
+                    </div>
+                    <div class="info reveal">
+                        <div class="k">ISO 8601</div>
+                        <div class="v small">{{ server_iso }}</div>
+                    </div>
+                    <div class="info reveal">
+                        <div class="k">Day of year</div>
+                        <div class="v">{{ day_of_year }}</div>
+                    </div>
+                    <div class="info reveal">
+                        <div class="k">Week number</div>
+                        <div class="v">{{ week_number }}</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container foot">
+            <span>© <span id="year">2026</span> Two-Tier App · Flask + MySQL</span>
+            <div class="foot-links">
+                <a href="/">Home</a>
+                <a href="/health">Health</a>
+                <a href="/date">Date &amp; Time</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        const timeEl = document.getElementById('live-time');
+        const dateEl = document.getElementById('live-date');
+        const zoneEl = document.getElementById('live-zone');
+
+        const timeOpts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+        const dateOpts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+
+        function renderClock() {
+            const now = new Date();
+            timeEl.textContent = now.toLocaleTimeString(undefined, timeOpts);
+            dateEl.textContent = now.toLocaleDateString(undefined, dateOpts);
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const offsetMin = -now.getTimezoneOffset();
+            const sign = offsetMin >= 0 ? '+' : '-';
+            const hh = String(Math.floor(Math.abs(offsetMin) / 60)).padStart(2, '0');
+            const mm = String(Math.abs(offsetMin) % 60).padStart(2, '0');
+            zoneEl.textContent = `${zone} (UTC${sign}${hh}:${mm})`;
+        }
+
+        renderClock();
+        setInterval(renderClock, 1000);
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+    </script>
+</body>
+</html>
