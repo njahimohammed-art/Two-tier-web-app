@@ -9,6 +9,11 @@ app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+@app.route('/hello')
+def hello():
+    return "Hello from Jenkins!"
+
+
 @app.route('/date')
 def show_date():
     return f"Today's date: {date.today()}"
