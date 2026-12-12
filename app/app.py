@@ -3,10 +3,15 @@ import time
 import logging
 import pymysql
 from flask import Flask, render_template, jsonify
+from datetime import date
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+
+@app.route('/date')
+def show_date():
+    return f"Today's date: {date.today()}"
 
 # ── Database settings (read from environment variables) ──
 DB_CONFIG = {
