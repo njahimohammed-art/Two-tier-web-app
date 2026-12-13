@@ -67,7 +67,8 @@ Terraform -> Floci (AWS emulator, localhost:4566) -> S3 bucket
 │   ├── requirements.txt
 │   ├── db/init.sql         # SQL init script (copy)
 │   └── templates/
-│       └── index.html
+│       ├── index.html
+│       └── datetime.html
 ├── db/
 │   └── init.sql            # DB init script mounted by Compose
 ├── docker/
