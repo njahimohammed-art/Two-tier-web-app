@@ -55,3 +55,10 @@ Desktop.ini
 *.sql.gz
 *.dump
 dump.rdb
+
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
