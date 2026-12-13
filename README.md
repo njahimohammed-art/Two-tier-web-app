@@ -8,6 +8,7 @@ A small two-tier web application with a Flask frontend and a MySQL backend, cont
 - **Data tier:** MySQL 8.0 with persistent storage
 - **Containerization:** Docker multi-stage image + Docker Compose
 - **CI/CD:** Jenkins Declarative Pipeline (`Jenkinsfile`)
+- **IaC:** Terraform provisioning an S3 bucket against the Floci AWS emulator
 
 ## Architecture
 
@@ -20,6 +21,33 @@ GitHub -> Jenkins Pipeline -> Docker Compose
               localhost:5000            port 3306
                     |                         |
                     +-------- app-network ----+
+
+Terraform -> Floci (AWS emulator, localhost:4566) -> S3 bucket
+```
+
+```text
+                        +----------------------------+
+                        |        GitHub repo         |
+                        +-------------+--------------+
+                                      |
+                                      v
+                        +----------------------------+
+                        |      Jenkins Pipeline      |
+                        |  checkout -> lint -> build |
+                        |  -> deploy -> health check |
+                        +-------------+--------------+
+                                      |
+                    +-----------------+-----------------+
+                    |                                   |
+                    v                                   v
+        +---------------------+             +----------------------+
+        |   web (Flask)       |             |   db (MySQL 8.0)     |
+        |   :5000             |<--- app ----|   :3306 (internal)   |
+        |                     |   network   |                      |
+        +---------------------+             +----------------------+
+
+        Terraform -----> Floci :4566 -----> S3 bucket
+                                      (my-two-tier-app-bucket)
 ```
 
 ## Tech Stack
@@ -28,6 +56,7 @@ GitHub -> Jenkins Pipeline -> Docker Compose
 - MySQL 8.0
 - Docker / Docker Compose
 - Jenkins
+- Terraform + Floci (AWS emulator)
 
 ## Project Structure
 
@@ -45,8 +74,12 @@ GitHub -> Jenkins Pipeline -> Docker Compose
 │   ├── Dockerfile          # Multi-stage web image
 │   ├── docker-compose.yml  # Web + DB services
 │   └── .dockerignore
+├── terraform/
+│   ├── main.tf             # AWS provider (Floci) + S3 bucket
+│   └── .terraform.lock.hcl # Provider lock file
 ├── docs/                   # Screenshots/diagrams (optional)
 ├── Jenkinsfile             # CI/CD pipeline
+├── .env.example            # Example environment variables
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -98,6 +131,39 @@ The web service is configured via environment variables (set in `docker/docker-c
 
 > Note: Update credentials before using outside local development.
 
+## Infrastructure (Terraform + Floci)
+
+`terraform/main.tf` provisions an S3 bucket (`my-two-tier-app-bucket`) using the
+AWS provider, pointed at the **Floci** AWS emulator running locally on
+`http://localhost:4566`. No real AWS account is required — the provider uses
+dummy credentials (`test`/`test`) and skips credential/metadata validation.
+
+### Prerequisites
+
+- Terraform >= 1.0
+- Floci running locally on `http://localhost:4566`
+
+### Usage
+
+```bash
+cd terraform
+terraform init
+terraform plan
+terraform apply      # create the bucket
+terraform destroy    # tear everything down
+```
+
+### Verify
+
+```bash
+# list buckets against the emulator (awscli pointed at Floci)
+aws --endpoint-url=http://localhost:4566 s3 ls
+```
+
+> Note: This configuration is intended for **local development against Floci only**.
+> The state file is stored locally — add `terraform.tfstate*` and `.terraform/`
+> to `.gitignore` before committing.
+
 ## CI/CD (Jenkins)
 
 `Jenkinsfile` defines a declarative pipeline with these stages:
@@ -122,10 +188,23 @@ The web service is configured via environment variables (set in `docker/docker-c
 
 ## Future Improvements
 
-- Add automated tests (pytest)
-- Add a reverse proxy / HTTPS
-- Add monitoring (Prometheus + Grafana)
-- Provision infrastructure with Terraform
+### Jenkins CI/CD
+
+- Add automated tests (pytest) and fail the pipeline on test failures
+- Run the pipeline inside Docker (so Jenkins needs no host Docker/Python install)
+- Build and push the image to a registry (Docker Hub / GHCR) instead of only local tags
+- Add pipeline stages for Terraform (`fmt`, `validate`, `plan`, `apply` against Floci)
+- Parallelize lint/test/build stages and add build caching
+- Add Slack/email notifications and a manual `Deploy` approval gate for production
+
+### Infrastructure as Code (IaC)
+
+- Move Terraform state to a remote backend (S3 + DynamoDB locking on Floci)
+- Parameterize the config (`region`, `bucket`, endpoints) via variables and `.tfvars`
+- Split config into reusable modules (`network`, `storage`, `compute`)
+- Provision the full stack (EC2/ECS, networking, RDS) instead of just an S3 bucket
+- Add `terraform fmt`/`validate`/`plan` checks to the Jenkins pipeline
+- Adopt a workflow that mirrors real AWS (swap Floci endpoint for real AWS credentials)
 
 ## License
 
