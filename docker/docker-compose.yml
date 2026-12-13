@@ -1,7 +1,7 @@
 services:
   # DB service
   db:
-    image: mysql:8.0
+    image: mysql:8.0 # ← ready-made MySQL image from Docker Hub
     container_name: two-tier-db
     restart: unless-stopped
     environment:
@@ -10,8 +10,8 @@ services:
       MYSQL_USER: appuser
       MYSQL_PASSWORD: apppass
     volumes:
-      - db_data:/var/lib/mysql
-      - ../app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - db_data:/var/lib/mysql  # ← persistent storage
+      - ../app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro # ← automatic initialization script
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
       interval: 10s
@@ -28,16 +28,16 @@ services:
     container_name: two-tier-web
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "5000:5000" # ← port for browser access
     environment:
-      DB_HOST: db
+      DB_HOST: db # ← database service name
       DB_PORT: 3306
       DB_NAME: myapp
       DBUSER: appuser
       DB_PASSWORD: apppass
     depends_on:
       db:
-        condition: service_healthy
+        condition: service_healthy # ← does not start until the DB is ready
     networks:
       - app-network
 
