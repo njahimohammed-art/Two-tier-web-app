@@ -23,6 +23,8 @@ provider "aws" {
         iam       = "http://localhost:4566"
         lambda    = "http://localhost:4566"
         ec2       = "http://localhost:4566"
+
+        # for more services
     }
 }
 
